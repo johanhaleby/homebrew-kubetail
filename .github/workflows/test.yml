@@ -1,0 +1,68 @@
+name: Test formula
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Weekly, to notice when a Homebrew change breaks the formula
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  formula:
+    name: ${{ matrix.variant }} (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+        variant: [stable, short-names, head]
+    steps:
+      - uses: actions/checkout@v4
+
+      # Also taps this checkout as johanhaleby/kubetail
+      - name: Set up Homebrew
+        id: set-up-homebrew
+        uses: Homebrew/actions/setup-homebrew@main
+
+      - name: Check style
+        if: matrix.variant == 'stable'
+        run: brew style johanhaleby/kubetail/kubetail
+
+      - name: Install
+        run: |
+          case "${{ matrix.variant }}" in
+            stable) brew install --build-from-source johanhaleby/kubetail/kubetail ;;
+            short-names) brew install --build-from-source johanhaleby/kubetail/kubetail --with-short-names ;;
+            head) brew install --HEAD johanhaleby/kubetail/kubetail ;;
+          esac
+
+      - name: Run formula test
+        run: brew test johanhaleby/kubetail/kubetail
+
+      - name: Check installed files
+        run: |
+          prefix="$(brew --prefix)"
+          if [ "${{ matrix.variant }}" = "short-names" ]; then
+            name=kt
+            test ! -e "$prefix/bin/kubetail"
+          else
+            name=kubetail
+            test ! -e "$prefix/bin/kt"
+          fi
+          test -x "$prefix/bin/$name"
+          test -f "$prefix/etc/bash_completion.d/kubetail.bash"
+          test -f "$prefix/share/zsh/site-functions/_kubetail"
+          test -f "$prefix/share/fish/vendor_completions.d/kubetail.fish"
+          # kubetail looks for kubectl before parsing options, so give it one
+          KUBECTL_BIN=true "$prefix/bin/$name" --help | grep -q "tail multiple Kubernetes pod logs"
+          version="$(KUBECTL_BIN=true "$prefix/bin/$name" --version)"
+          echo "Installed version: $version"
+          if [ "${{ matrix.variant }}" != "head" ]; then
+            formula_version="$(brew info --json=v2 johanhaleby/kubetail/kubetail | jq -r '.formulae[0].versions.stable')"
+            test "$version" = "$formula_version"
+          fi
