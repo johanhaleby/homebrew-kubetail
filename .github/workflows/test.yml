@@ -24,14 +24,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Also taps this checkout as johanhaleby/kubetail
       - name: Set up Homebrew
         id: set-up-homebrew
         uses: Homebrew/actions/setup-homebrew@main
-
-      - name: Tap this checkout
-        run: |
-          brew untap johanhaleby/kubetail 2>/dev/null || true
-          brew tap johanhaleby/kubetail "$GITHUB_WORKSPACE"
 
       - name: Check style
         if: matrix.variant == 'stable'
