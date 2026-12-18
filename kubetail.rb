@@ -6,7 +6,7 @@ class Kubetail < Formula
   head "https://github.com/johanhaleby/kubetail.git"
 
   option "with-short-names", "link as \"kt\" instead"
-  
+
   def install
     bin.install "kubetail" => build.with?("short-names") ? "kt" : "kubetail"
     bash_completion.install "completion/kubetail.bash"
@@ -15,6 +15,10 @@ class Kubetail < Formula
   end
 
   test do
-    system "which", build.with?("short-names") ? "kt" : "kubetail"
+    name = build.with?("short-names") ? "kt" : "kubetail"
+    # kubetail looks for kubectl before it parses any option
+    ENV["KUBECTL_BIN"] = "true"
+    assert_match "tail multiple Kubernetes pod logs", shell_output("#{bin}/#{name} --help")
+    assert_match version.to_s, shell_output("#{bin}/#{name} --version") unless build.head?
   end
 end
