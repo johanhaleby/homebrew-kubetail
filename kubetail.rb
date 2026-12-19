@@ -1,8 +1,8 @@
 class Kubetail < Formula
   desc "Tail logs from multiple Kubernetes pods at the same time"
   homepage "https://github.com/johanhaleby/kubetail"
-  url "https://github.com/johanhaleby/kubetail/archive/refs/tags/1.6.22.tar.gz"
-  sha256 "1b58fa4a2068dcb091b76b1e29e68039a76de50efd37400461e24f61fdc59b1b"
+  url "https://github.com/johanhaleby/kubetail/archive/refs/tags/2.0.0.tar.gz"
+  sha256 "ee5d340c8232bab399f40c54fe253135dc5b843075c889043ba8eb5ca7215906"
   head "https://github.com/johanhaleby/kubetail.git"
 
   option "with-short-names", "link as \"kt\" instead"
